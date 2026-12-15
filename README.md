@@ -1,5 +1,35 @@
 # RAG Knowledge API
 
+読み込んだ文書を検索し、質問への回答と一緒に、参照した箇所を返す API の試作です。呼び出し側で根拠をたどれるよう、レスポンスの `sources` に文書名、抜粋、検索距離を含めています。
+
+**Python / FastAPI / LangChain / Chroma**
+
+## 質問から回答までの流れ
+
+1. [FastAPI のルート](app/main.py) が `POST /api/ask` で質問を受け取ります。[リクエストの定義](app/schemas.py) で検索件数 `top_k` を 1〜10 件に制限しています。
+2. [検索・回答処理](app/rag_service.py#L294) が関連する文書の断片を検索し、回答と参照元を組み立てます。
+3. 検索対象が空の場合は、文書の登録を案内し、空の参照元リストを返します。
+
+## API キーなしで動作を確認する
+
+Python 3.11 以上の仮想環境で `python -m pip install -e .` を実行し、次のコマンドで起動します。
+
+```sh
+APP_MODE=test python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+ブラウザで `http://127.0.0.1:8000/docs` を開き、まず `POST /api/ingest/sample` で[サンプル文書](data/seed_docs)を登録します。次に `POST /api/ask` に以下を送ると、回答と参照元を確認できます。
+
+```json
+{"question": "RAG とは何ですか？", "top_k": 2}
+```
+
+既定の `test` モードでは[ローカルの模擬処理](app/mock_runtime.py)とメモリ上の検索を使います。実際の生成モデルの回答品質は評価できません。`production` モードでは OpenAI と Chroma を利用するため、別途設定が必要です。
+
+---
+
+## 中文说明
+
 ## 先看这张图
 
 如果你是用 Spring Boot 思维来理解这个项目，先记这一版就够了：
