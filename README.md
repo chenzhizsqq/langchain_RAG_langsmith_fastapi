@@ -1,5 +1,35 @@
 # RAG Knowledge API
 
+This Python API uses retrieval-augmented generation (RAG) to answer questions about a document collection. It returns the answer alongside excerpts from the documents so readers can check the sources.
+
+## Follow a question through the API
+
+1. [FastAPI](app/main.py) accepts a question at `POST /api/ask`. The [request schema](app/schemas.py) lets you request 1–10 passages with the optional `top_k` parameter.
+2. The [retrieval service](app/rag_service.py#L294) finds similar passages and uses them as context for the answer. If the collection is empty, the API explains how to add documents and returns an empty list of sources.
+3. Each entry in `sources` includes the document name, a text preview, and its distance from the query.
+
+## Try the request flow without an API key
+
+In a Python 3.11+ virtual environment, install the project and start the local server.
+
+```sh
+python -m pip install -e .
+APP_MODE=test python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/docs`. Run `POST /api/ingest/sample` to load the [sample documents](data/seed_docs), then try the following request with `POST /api/ask`.
+
+```json
+{"question": "What is RAG?", "top_k": 2}
+```
+
+Check the `answer` field and the `preview` and `source` fields in each result. The sample documents and mock responses are in Chinese.
+
+The default test mode uses [mock embeddings and answers](app/mock_runtime.py) and keeps the index in memory. It lets you check the request and response format without evaluating a live model. In production mode, LangChain connects to Chroma and OpenAI. Optional LangSmith tracing covers [document ingestion](app/rag_service.py#L212) and [question answering](app/rag_service.py#L293).
+
+<details>
+<summary>日本語で読む</summary>
+
 読み込んだ文書を検索し、質問への回答と一緒に、参照した箇所を返す API の試作です。呼び出し側で根拠をたどれるよう、レスポンスの `sources` に文書名、抜粋、検索距離を含めています。
 
 **Python / FastAPI / LangChain / Chroma**
@@ -26,9 +56,10 @@ APP_MODE=test python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 既定の `test` モードでは[ローカルの模擬処理](app/mock_runtime.py)とメモリ上の検索を使います。実際の生成モデルの回答品質は評価できません。`production` モードでは OpenAI と Chroma を利用するため、別途設定が必要です。
 
----
+</details>
 
-## 中文说明
+<details>
+<summary>中文说明</summary>
 
 ## 先看这张图
 
@@ -702,3 +733,5 @@ LangChain 的调用就会自动出现在 LangSmith 里。项目里还额外用 `
 - 前端页面版
 - 本地模型版
 - PostgreSQL + pgvector 版
+
+</details>
